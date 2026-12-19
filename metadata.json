@@ -1,0 +1,6 @@
+{
+  "name": "Caisse CR Yde 5",
+  "description": "Gestion de la caisse et des cotisations mensuelles des formateurs de la Croix-Rouge Camerounaise, Comité d'Arrondissement de Yaoundé 5.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

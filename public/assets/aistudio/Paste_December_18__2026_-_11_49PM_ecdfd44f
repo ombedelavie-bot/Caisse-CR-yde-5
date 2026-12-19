@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#C8102E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Caisse des Formateurs • Croix-Rouge Yaoundé 5</title>
+
+  <!-- Firebase SDK v13.4.0 (Synchronisation en temps réel) -->
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+  <!-- Générateur de vrais fichiers PDF sur téléphone et ordinateur -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" defer></script>
+
+  <style>
+    :root {
+      --red-primary: #C8102E;
+      --red-dark: #9B0B22;
+      --red-soft: #FDECEE;
+      --green: #0E8A4B;
+      --green-soft: #E6F6ED;
+      --amber: #D97706;
+      --amber-soft: #FEF3C7;
+      --blue: #1D4ED8;
+      --blue-soft: #EFF6FF;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --text: #1A202C;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #E2E8F0;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .mobile-frame {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.12);
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ================== PAGE D'ACCUEIL ================== */
+    #welcome-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(165deg, var(--red-primary) 0%, var(--red-dark) 48%, #FFFFFF 48.2%, #F8FAFC 100%);
+      padding: 28px 20px 24px;
+    }
+
+    .welcome-top { text-align: center; color: #fff; padding-top: 8px; }
+
+    .logo-badge {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 14px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    }
+
+    .welcome-org {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      font-weight: 700;
+      opacity: 0.92;
+      margin-bottom: 6px;
+    }
+
+    .welcome-title { font-size: 24px; font-weight: 800; margin: 0 0 6px; line-height: 1.2; }
+    .welcome-sub { font-size: 14px; opacity: 0.92; margin: 0; }
+
+    .welcome-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
+      margin-top: 20px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .sync-live { background: var(--green-soft); color: var(--green); }
+    .sync-local { background: var(--amber-soft); color: var(--amber); }
+    .sync-err { background: var(--red-soft); color: var(--red-primary); }
+
+    .welcome-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .mini-kpi {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 14px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .mini-kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .mini-kpi-val { font-size: 17px; font-weight: 800; color: var(--text); margin-top: 3px; }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--red-primary);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(200, 16, 46, 0.28);
+    }
+
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-soft-red { background: var(--red-soft); color: var(--red-primary); }
+    .btn-soft-green { background: var(--green-soft); color: var(--green); }
+    .btn-sm { padding: 9px 10px; font-size: 12px; border-radius: 10px; width: auto; }
+
+    .btn-icon-del {
+      background: var(--red-soft);
+      color: var(--red-primary);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .welcome-footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+
+    .cameroon-stripe {
+      height: 4px;
+      width: 72px;
+      margin: 10px auto 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #007A5E 33.3%, #CE1126 33.3%, #CE1126 66.6%, #FCD116 66.6%);
+    }
+
+    /* ================== HEADER APPLICATION ================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .header-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-titles { min-width: 0; }
+    .header-titles h1 { font-size: 14px; font-weight: 800; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-titles p { font-size: 11px; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 6px; }
+
+    .role-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      border: none;
+      flex-shrink: 0;
+    }
+    .role-treasurer { background: var(--green-soft); color: var(--green); }
+    .role-viewer { background: var(--blue-soft); color: var(--blue); }
+
+    /* ================== CONTENU PRINCIPAL ================== */
+    .app-content { padding: 16px 16px 94px; }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 18px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+      margin-bottom: 14px;
+    }
+
+    .hero-balance {
+      background: linear-gradient(135deg, var(--red-primary) 0%, #8E0B20 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 24px rgba(200, 16, 46, 0.25);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-balance::after {
+      content: "+";
+      position: absolute;
+      right: -12px;
+      top: -28px;
+      font-size: 150px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.08);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .hero-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.88; font-weight: 600; }
+    .hero-amount { font-size: 30px; font-weight: 900; margin: 6px 0 14px; letter-spacing: -0.5px; }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hero-stat-item small { display: block; font-size: 10px; opacity: 0.85; }
+    .hero-stat-item strong { font-size: 13px; font-weight: 800; }
+
+    .progress-wrap { background: #E2E8F0; height: 10px; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), #22C55E); border-radius: 99px; transition: width 0.35s ease; }
+
+    .bar-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 110px; padding-top: 12px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+    .bar-track { width: 100%; height: 80px; background: #F1F5F9; border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+    .bar-fill { width: 100%; background: var(--red-primary); border-radius: 6px 6px 0 0; transition: height 0.3s ease; }
+    .bar-fill.full { background: var(--green); }
+    .bar-label { font-size: 10px; font-weight: 700; color: var(--muted); }
+
+    .filter-row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; margin-bottom: 14px; }
+
+    select, input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--red-primary); }
+
+    .input-eye-wrap { position: relative; display: flex; align-items: center; }
+    .input-eye-wrap input { padding-right: 70px; }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .member-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .member-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .member-item:first-child { padding-top: 0; }
+
+    .member-left { display: flex; align-items: center; gap: 11px; min-width: 0; cursor: pointer; }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--red-soft);
+      color: var(--red-primary);
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar.paid { background: var(--green-soft); color: var(--green); }
+
+    .member-name { font-size: 14px; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .member-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; }
+    .badge-paid { background: var(--green-soft); color: var(--green); }
+    .badge-unpaid { background: var(--red-soft); color: var(--red-primary); }
+    .badge-treasurer { background: var(--amber-soft); color: var(--amber); font-size: 10px; padding: 2px 6px; margin-left: 4px; }
+
+    .tx-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-amount-in { color: var(--green); font-weight: 800; font-size: 14px; white-space: nowrap; }
+    .tx-amount-out { color: var(--red-primary); font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+    .months-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .month-chip { padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--border); text-align: center; font-size: 12px; font-weight: 700; background: #fff; cursor: pointer; }
+    .month-chip.paid { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .month-chip.readonly { cursor: default; }
+
+    .bilan-preview-box { background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 13px; }
+    .bilan-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 2px solid var(--red-primary); padding-bottom: 8px; margin-bottom: 8px; }
+    .bilan-dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+
+    /* ================== NAVIGATION BAS ================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px 10px;
+      z-index: 40;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; padding: 4px 0; }
+    .nav-btn.active { color: var(--red-primary); }
+
+    /* ================== MODALES ================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px 28px;
+      max-height: 88vh;
+      overflow-y: auto;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-header h3 { margin: 0; font-size: 17px; font-weight: 800; }
+    .close-btn { background: var(--bg); border: none; width: 32px; height: 32px; border-radius: 99px; font-size: 18px; font-weight: 700; cursor: pointer; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+
+    .alert-info { background: var(--blue-soft); color: var(--blue); padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+    .alert-warn { background: var(--amber-soft); color: #92400E; padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+
+    /* ================== ZONE D'IMPRESSION SECOURS ================== */
+    #print-area { display: none; }
+
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff; }
+      .mobile-frame { max-width: 100%; box-shadow: none; }
+      #welcome-screen, #app-shell, .modal-backdrop { display: none !important; }
+      #print-area { display: block !important; padding: 18px; color: #000; }
+      .print-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #C8102E; padding-bottom: 12px; margin-bottom: 18px; }
+      .print-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 12px; }
+      .print-table th, .print-table td { border: 1px solid #CBD5E1; padding: 7px 8px; text-align: left; }
+      .print-table th { background: #F1F5F9; font-weight: 700; }
+      .print-sign { margin-top: 32px; display: flex; justify-content: space-between; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="mobile-frame">
+
+  <!-- ==================== 1. PAGE D'ACCUEIL ==================== -->
+  <section id="welcome-screen">
+    <div class="welcome-top">
+      <div class="logo-badge" id="welcome-logo-slot"></div>
+      <div class="welcome-org">Croix-Rouge Camerounaise</div>
+      <h1 class="welcome-title">Caisse des Formateurs</h1>
+      <p class="welcome-sub">Comité d'Arrondissement de Yaoundé 5</p>
+      <div class="cameroon-stripe"></div>
+    </div>
+
+    <div class="welcome-card">
+      <div style="text-align:center;">
+        <span id="welcome-sync-pill" class="sync-pill sync-local">● Connexion en cours...</span>
+      </div>
+
+      <div class="welcome-kpis">
+        <div class="mini-kpi">
+          <div class="mini-kpi-label">Solde en caisse</div>
+          <div class="mini-kpi-val" id="welcome-balance">0 FCFA</div>
+        </div>
+        <div class="mini-kpi">
+          <div class="mini-kpi-label">Cotisation</div>
+          <div class="mini-kpi-val">1 000 FCFA / mois</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="margin-bottom: 10px;" onclick="enterAsViewer()">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Accéder en Consultation (Formateurs)
+      </button>
+
+      <button class="btn btn-outline" onclick="openLoginModal()">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Espace Trésorier
+      </button>
+
+      <div class="welcome-footer">
+        7 Formateurs • Suivi en temps réel et bilans téléchargeables
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. APPLICATION PRINCIPALE ==================== -->
+  <section id="app-shell" class="hidden">
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="header-logo" id="header-logo-slot"></div>
+        <div class="header-titles">
+          <h1>Croix-Rouge Yaoundé 5</h1>
+          <p>
+            <span>1 000 FCFA / mois</span>
+            <span id="header-sync-dot" style="font-weight:700; color:var(--green);">● En direct</span>
+          </p>
+        </div>
+      </div>
+
+      <button id="role-badge" class="role-pill role-viewer" onclick="handleRoleSwitch()">
+        Consultation
+      </button>
+    </header>
+
+    <main class="app-content">
+
+      <!-- ONGLET 1 : TABLEAU DE BORD -->
+      <div id="view-dashboard">
+        <div class="hero-balance">
+          <div class="hero-label">Solde net disponible en caisse</div>
+          <div class="hero-amount" id="dash-total-balance">0 FCFA</div>
+          <div class="hero-stats">
+            <div class="hero-stat-item">
+              <small>Cotisations (<span id="dash-year-label">2026</span>)</small>
+              <strong id="dash-year-cotis">0 F</strong>
+            </div>
+            <div class="hero-stat-item">
+              <small>Autres entrées</small>
+              <strong id="dash-other-in">0 F</strong>
+            </div>
+            <div class="hero-stat-item">
+              <small>Dépenses</small>
+              <strong id="dash-total-out">0 F</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Recouvrement • <span id="dash-current-month-name"></span></strong>
+            <span class="badge badge-paid" id="dash-month-ratio">0 / 7 payés</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-fill" id="dash-month-progress" style="width:0%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+            <span>Encaissé : <strong id="dash-month-collected">0 FCFA</strong></span>
+            <span>Attendu : <strong>7 000 FCFA</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px;">Évolution des cotisations (<span id="dash-chart-year"></span>)</strong>
+            <span style="font-size:11px; color:var(--muted);">Maximum : 7 000 FCFA/mois</span>
+          </div>
+          <div class="bar-chart" id="dash-bar-chart"></div>
+        </div>
+
+        <div class="section-title">
+          <span>Situation des 7 Formateurs (mois en cours)</span>
+          <a href="javascript:void(0)" onclick="switchTab('cotisations')" style="font-size:12px; color:var(--red-primary); text-decoration:none;">Voir tout →</a>
+        </div>
+        <div class="card" id="dash-members-quick"></div>
+      </div>
+
+      <!-- ONGLET 2 : COTISATIONS (1000 FCFA/MOIS) -->
+      <div id="view-cotisations" class="hidden">
+        <div class="filter-row">
+          <select id="cotis-month-select" onchange="renderCotisations()"></select>
+          <select id="cotis-year-select" onchange="renderCotisations()"></select>
+        </div>
+
+        <div id="viewer-notice" class="alert-info">
+          Vous êtes en mode Consultation : vous pouvez suivre les cotisations en direct et consulter la fiche annuelle de chaque membre en touchant son nom. Seul le Trésorier peut valider ou supprimer un paiement.
+        </div>
+
+        <div class="card" id="cotis-members-list"></div>
+      </div>
+
+      <!-- ONGLET 3 : CAISSE & MOUVEMENTS -->
+      <div id="view-caisse" class="hidden">
+        <div id="treasurer-actions" class="card hidden">
+          <strong style="font-size:14px; display:block; margin-bottom:10px;">Opérations du Trésorier</strong>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <button class="btn btn-soft-green btn-sm" style="width:100%;" onclick="openTxModal('entree')">+ Autre Entrée</button>
+            <button class="btn btn-soft-red btn-sm" style="width:100%;" onclick="openTxModal('depense')">- Nouvelle Dépense</button>
+          </div>
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="openSettingsModal()">Paramètres du Trésorier et sauvegarde</button>
+        </div>
+
+        <div class="section-title">
+          <span>Journal complet des opérations</span>
+        </div>
+        <div class="card" id="caisse-tx-list"></div>
+      </div>
+
+      <!-- ONGLET 4 : BILANS MENSUELS & ANNUELS -->
+      <div id="view-bilans" class="hidden">
+        <div class="alert-info">
+          Cet espace est ouvert à tous les formateurs pour consulter et télécharger les bilans officiels mensuels et annuels.
+        </div>
+        <div class="alert-warn">
+          <strong>Astuce sur téléphone :</strong> si vous avez ouvert l'application depuis WhatsApp, appuyez sur <strong>⋮ → « Ouvrir dans Chrome »</strong> pour que votre téléphone enregistre les fichiers PDF, Word et Excel.
+        </div>
+
+        <div class="card">
+          <strong style="font-size:15px; display:block; margin-bottom:10px;">1. Bilan Mensuel</strong>
+          <div class="filter-row">
+            <select id="bilan-month-select" onchange="renderBilanPreviews()"></select>
+            <select id="bilan-month-year-select" onchange="renderBilanPreviews()"></select>
+          </div>
+          <div id="bilan-month-preview" class="bilan-preview-box"></div>
+          <div class="bilan-dl-grid">
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="downloadMonthlyPDF()">PDF</button>
+            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="downloadMonthlyDOC()">Word (.doc)</button>
+            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="downloadMonthlyCSV()">Excel</button>
+          </div>
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="previewMonthlyOnScreen()">Aperçu complet à l'écran</button>
+        </div>
+
+        <div class="card">
+          <strong style="font-size:15px; display:block; margin-bottom:10px;">2. Bilan Annuel</strong>
+          <div class="form-group">
+            <select id="bilan-year-select" onchange="renderBilanPreviews()"></select>
+          </div>
+          <div id="bilan-year-preview" class="bilan-preview-box"></div>
+          <div class="bilan-dl-grid">
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="downloadAnnualPDF()">PDF</button>
+            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="downloadAnnualDOC()">Word (.doc)</button>
+            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="downloadAnnualCSV()">Excel</button>
+          </div>
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="previewAnnualOnScreen()">Aperçu complet à l'écran</button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- BARRE DE NAVIGATION BAS -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard')">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Tableau
+      </button>
+      <button class="nav-btn" id="nav-cotisations" onclick="switchTab('cotisations')">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Cotisations
+      </button>
+      <button class="nav-btn" id="nav-caisse" onclick="switchTab('caisse')">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        Caisse
+      </button>
+      <button class="nav-btn" id="nav-bilans" onclick="switchTab('bilans')">
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Bilans
+      </button>
+    </nav>
+  </section>
+
+  <!-- ==================== MODALES ==================== -->
+  <div id="modal-login" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Connexion Trésorier</h3>
+        <button class="close-btn" onclick="closeModal('modal-login')">×</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-top:0;">
+        Cet accès est réservé au trésorier pour enregistrer ou supprimer des données.
+      </p>
+
+      <div class="form-group">
+        <label>Code PIN secret du Trésorier</label>
+        <div class="input-eye-wrap">
+          <input type="password" inputmode="numeric" autocomplete="off" id="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter') submitPinLogin()" />
+          <button type="button" class="eye-btn" onclick="toggleInputVisibility('pin-input', this)">Voir</button>
+        </div>
+      </div>
+
+      <div id="login-error" style="color:var(--red-primary); font-size:12px; font-weight:700; margin-bottom:10px;" class="hidden">
+        Le code PIN saisi est incorrect.
+      </div>
+      <button class="btn btn-primary" onclick="submitPinLogin()">Déverrouiller l'espace Trésorier</button>
+    </div>
+  </div>
+
+  <div id="modal-member" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-member-title">Formateur</h3>
+        <button class="close-btn" onclick="closeModal('modal-member')">×</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:13px; color:var(--muted);">Cotisation de 1 000 FCFA par mois</span>
+        <select id="modal-member-year" style="width:105px; padding:6px 10px;" onchange="renderMemberYearGrid()"></select>
+      </div>
+      <div id="modal-member-hint" style="font-size:12px; color:var(--muted);"></div>
+      <div class="months-grid" id="modal-member-grid"></div>
+    </div>
+  </div>
+
+  <div id="modal-tx" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-tx-title">Nouvelle opération</h3>
+        <button class="close-btn" onclick="closeModal('modal-tx')">×</button>
+      </div>
+      <div class="form-group">
+        <label>Libellé ou motif de l'opération</label>
+        <input type="text" id="tx-label" placeholder="Exemple : Achat de matériel de formation" />
+      </div>
+      <div class="form-group">
+        <label>Montant (en FCFA)</label>
+        <input type="number" inputmode="numeric" id="tx-amount" placeholder="Exemple : 5000" />
+      </div>
+      <div class="form-group">
+        <label>Date de l'opération</label>
+        <input type="date" id="tx-date" />
+      </div>
+      <button class="btn btn-primary" onclick="saveTransaction()">Enregistrer dans la caisse</button>
+    </div>
+  </div>
+
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>Paramètres du Trésorier</h3>
+        <button class="close-btn" onclick="closeModal('modal-settings')">×</button>
+      </div>
+      <div class="form-group">
+        <label>Nouveau code PIN (minimum 4 chiffres)</label>
+        <div class="input-eye-wrap">
+          <input type="password" inputmode="numeric" autocomplete="off" id="new-pin-input" placeholder="••••" />
+          <button type="button" class="eye-btn" onclick="toggleInputVisibility('new-pin-input', this)">Voir</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="margin-bottom:12px;" onclick="changePin()">Mettre à jour le code PIN</button>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <button class="btn btn-outline btn-sm" style="width:100%;" onclick="exportSyncFile()">Sauvegarde (.json)</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;" onclick="document.getElementById('import-file').click()">Restaurer (.json)</button>
+        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importSyncFile(event)" />
+      </div>
+      <button class="btn btn-outline" style="margin-bottom:8px;" onclick="loadDemoData()">Charger des données d'exemple</button>
+      <button class="btn btn-soft-red" onclick="resetAllData()">Réinitialiser toute la caisse à zéro</button>
+    </div>
+  </div>
+
+  <!-- Modal Aperçu complet du bilan à l'écran -->
+  <div id="modal-report-preview" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-height:92vh;">
+      <div class="modal-header">
+        <h3 id="modal-report-title">Aperçu du Bilan</h3>
+        <button class="close-btn" onclick="closeModal('modal-report-preview')">×</button>
+      </div>
+      <div id="modal-report-body" style="overflow-x:auto;"></div>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+
+</div>
+
+<script>
+  // =========================================================================
+  // CONFIGURATION FIREBASE (PROJET : Caisse des formateurs de yde 5)
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyAEeCe4HZLAd6qns-xekwuI7sUR6E23yLo",
+    authDomain: "caisse-des-formateurs-de-1d7a7.firebaseapp.com",
+    projectId: "caisse-des-formateurs-de-1d7a7",
+    storageBucket: "caisse-des-formateurs-de-1d7a7.firebasestorage.app",
+    messagingSenderId: "938196609837",
+    appId: "1:938196609837:web:0b6ea2545fd044be1e41a4",
+    measurementId: "G-DS961F263Q"
+  };
+
+  const isFirebaseConfigured = Boolean(
+    typeof firebase !== 'undefined' &&
+    firebaseConfig.apiKey &&
+    !firebaseConfig.apiKey.includes('COLLER_VOTRE')
+  );
+
+  let db = null;
+  let currentTab = 'dashboard';
+
+  // ==================== LOGO OFFICIEL CROIX-ROUGE CAMEROUNAISE ====================
+  function createCameroonRedCrossLogoSVG(uid, sizePx) {
+    return `
+      <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-label="Logo Croix-Rouge Camerounaise">
+        <defs>
+          <path id="crc-top-${uid}" d="M 33.9,130.9 A 73,73 0 1,1 166.1,130.9" />
+          <path id="crc-bot-${uid}" d="M 16,100 A 84,84 0 0,0 184,100" />
+        </defs>
+        <circle cx="100" cy="100" r="95" fill="#FFFFFF" stroke="#111111" stroke-width="3.5"/>
+        <circle cx="100" cy="100" r="62" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+        <text fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.4">
+          <textPath href="#crc-top-${uid}" xlink:href="#crc-top-${uid}" startOffset="50%" text-anchor="middle">CROIX - ROUGE CAMEROUNAISE</textPath>
+        </text>
+        <text fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.6">
+          <textPath href="#crc-bot-${uid}" xlink:href="#crc-bot-${uid}" startOffset="50%" text-anchor="middle">CAMEROON RED CROSS</textPath>
+        </text>
+        <path d="M85 55 H115 V85 H145 V115 H115 V145 H85 V115 H55 V85 H85 Z" fill="#E30613"/>
+      </svg>
+    `;
+  }
+
+  let cachedLogoPng = null;
+  function prepareLogoPng() {
+    try {
+      const svgStr = createCameroonRedCrossLogoSVG('png', 240);
+      const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = function() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 240;
+          canvas.height = 240;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 240, 240);
+          cachedLogoPng = canvas.toDataURL('image/png');
+        } catch (e) {}
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    } catch (e) {}
+  }
+
+  function getLogoForDocument(uid, sizePx) {
+    if (cachedLogoPng) {
+      return `<img src="${cachedLogoPng}" width="${sizePx}" height="${sizePx}" alt="Croix-Rouge Camerounaise" style="display:block; border-radius:50%;" />`;
+    }
+    return createCameroonRedCrossLogoSVG(uid, sizePx);
+  }
+
+  document.getElementById('welcome-logo-slot').innerHTML = createCameroonRedCrossLogoSVG('welcome', 102);
+  document.getElementById('header-logo-slot').innerHTML = createCameroonRedCrossLogoSVG('header', 42);
+  prepareLogoPng();
+
+  // ==================== DONNÉES ET CONSTANTES ====================
+  const STORAGE_KEY = 'cr_yde5_caisse_v1';
+  const COTISATION_MENSUELLE = 1000;
+  const DEFAULT_PIN_HASH = '1509442';
+  const MONTHS = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+  ];
+  const MONTHS_SHORT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+  // Liste des 7 formateurs classée par ordre alphabétique
+  const MEMBERS = [
+    { id: 'm5', name: 'Abdourahman Moussa', role: 'Formateur' },
+    { id: 'm4', name: 'Bodiong Loic', role: 'Formateur' },
+    { id: 'm2', name: 'Ebang Didier', role: 'Formateur' },
+    { id: 'm7', name: 'Mavia Joel', role: 'Formateur' },
+    { id: 'm1', name: 'Ombede Lavie', role: 'Formateur / Trésorier' },
+    { id: 'm6', name: 'Pokassa Gabriella', role: 'Formateur' },
+    { id: 'm3', name: 'Yaka Maimouna', role: 'Formateur' }
+  ];
+
+  function hashPin(pin) {
+    let h = 0;
+    const s = String(pin);
+    for (let i = 0; i < s.length; i++) {
+      h = (h * 31 + s.charCodeAt(i)) % 1000000007;
+    }
+    return String(h);
+  }
+
+  let state = loadLocalState();
+  let isTreasurer = false;
+  let currentTxType = 'depense';
+  let activeModalMemberId = null;
+
+  function defaultState() {
+    return { pinHash: DEFAULT_PIN_HASH, payments: {}, transactions: [] };
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      let pinHash = parsed.pinHash;
+      if (!pinHash && parsed.pin) pinHash = hashPin(parsed.pin);
+      return {
+        pinHash: pinHash || DEFAULT_PIN_HASH,
+        payments: parsed.payments || {},
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+      };
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function setSyncBadge(mode) {
+    const welcomePill = document.getElementById('welcome-sync-pill');
+    const headerDot = document.getElementById('header-sync-dot');
+    if (mode === 'live') {
+      welcomePill.textContent = '● Temps réel actif (En direct)';
+      welcomePill.className = 'sync-pill sync-live';
+      headerDot.textContent = '● En direct';
+      headerDot.style.color = 'var(--green)';
+    } else if (mode === 'error') {
+      welcomePill.textContent = '● Hors ligne (Mémoire locale)';
+      welcomePill.className = 'sync-pill sync-err';
+      headerDot.textContent = '● Hors ligne';
+      headerDot.style.color = 'var(--red-primary)';
+    } else {
+      welcomePill.textContent = '● Mode local';
+      welcomePill.className = 'sync-pill sync-local';
+      headerDot.textContent = '● Mode local';
+      headerDot.style.color = 'var(--amber)';
+    }
+  }
+
+  function refreshAllViews() {
+    updateWelcomeSummary();
+    if (!document.getElementById('app-shell').classList.contains('hidden')) {
+      if (currentTab === 'dashboard') renderDashboard();
+      if (currentTab === 'cotisations') renderCotisations();
+      if (currentTab === 'caisse') renderCaisse();
+      if (currentTab === 'bilans') renderBilanPreviews();
+      if (!document.getElementById('modal-member').classList.contains('hidden')) renderMemberYearGrid();
+    }
+  }
+
+  // ==================== INITIALISATION FIREBASE TEMPS RÉEL ====================
+  function initFirebaseRealtime() {
+    if (!isFirebaseConfigured) {
+      setSyncBadge('local');
+      return;
+    }
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+
+      db.collection('caisse').doc('yaounde5').onSnapshot((docSnap) => {
+        if (docSnap.exists) {
+          const data = docSnap.data();
+          state.payments = data.payments || {};
+          state.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+          if (data.pinHash) state.pinHash = data.pinHash;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+        setSyncBadge('live');
+        refreshAllViews();
+      }, (err) => {
+        console.warn('Firestore error:', err);
+        setSyncBadge('error');
+      });
+    } catch (e) {
+      console.error(e);
+      setSyncBadge('error');
+    }
+  }
+
+  async function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateWelcomeSummary();
+
+    if (isFirebaseConfigured && db && isTreasurer) {
+      try {
+        await db.collection('caisse').doc('yaounde5').set({
+          pinHash: state.pinHash,
+          payments: state.payments,
+          transactions: state.transactions,
+          updatedAt: new Date().toISOString()
+        });
+        setSyncBadge('live');
+      } catch (err) {
+        console.error(err);
+        alert('Impossible d\'enregistrer en ligne. Vérifiez que la règle Firestore est bien publiée et que vous avez internet.');
+      }
+    }
+  }
+
+  // ==================== UTILITAIRES ====================
+  function formatFCFA(amount) {
+    return String(Math.round(Number(amount || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
+  }
+
+  function getInitials(name) {
+    return name.split(' ').map(p => p[0]).join('').substring(0, 2).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function todayISO() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function toggleInputVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      btn.textContent = 'Cacher';
+    } else {
+      inp.type = 'password';
+      btn.textContent = 'Voir';
+    }
+  }
+
+  function trashIconSvg() {
+    return `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+  }
+
+  function computeTotals() {
+    let cotisTotal = 0;
+    let otherIn = 0;
+    let totalOut = 0;
+    for (const tx of state.transactions) {
+      if (tx.type === 'cotisation') cotisTotal += Number(tx.amount);
+      else if (tx.type === 'entree') otherIn += Number(tx.amount);
+      else if (tx.type === 'depense') totalOut += Number(tx.amount);
+    }
+    return { cotisTotal, otherIn, totalOut, balance: cotisTotal + otherIn - totalOut };
+  }
+
+  function payKey(year, monthIndex, memberId) { return `${year}-${monthIndex}-${memberId}`; }
+  function isPaid(year, monthIndex, memberId) { return Boolean(state.payments[payKey(year, monthIndex, memberId)]?.paid); }
+
+  function updateWelcomeSummary() {
+    const { balance } = computeTotals();
+    document.getElementById('welcome-balance').textContent = formatFCFA(balance);
+  }
+
+  // ==================== CONNEXION & NAVIGATION ====================
+  function enterAsViewer() { isTreasurer = false; launchApp(); }
+
+  function openLoginModal() {
+    const pinEl = document.getElementById('pin-input');
+    pinEl.value = '';
+    pinEl.type = 'password';
+    document.querySelector('#modal-login .eye-btn').textContent = 'Voir';
+    document.getElementById('login-error').classList.add('hidden');
+    document.getElementById('modal-login').classList.remove('hidden');
+    setTimeout(() => pinEl.focus(), 100);
+  }
+
+  function submitPinLogin() {
+    const entered = document.getElementById('pin-input').value.trim();
+    if (entered && hashPin(entered) === state.pinHash) {
+      isTreasurer = true;
+      closeModal('modal-login');
+      launchApp();
+    } else {
+      document.getElementById('login-error').classList.remove('hidden');
+    }
+  }
+
+  function handleRoleSwitch() {
+    if (isTreasurer) {
+      if (confirm('Voulez-vous verrouiller l\'espace Trésorier et revenir à la page d\'accueil ?')) {
+        isTreasurer = false;
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('welcome-screen').classList.remove('hidden');
+      }
+    } else {
+      openLoginModal();
+    }
+  }
+
+  function applyRoleUI() {
+    const badge = document.getElementById('role-badge');
+    const trActions = document.getElementById('treasurer-actions');
+    const viewerNotice = document.getElementById('viewer-notice');
+    if (isTreasurer) {
+      badge.textContent = 'Trésorier (Actif)';
+      badge.className = 'role-pill role-treasurer';
+      trActions.classList.remove('hidden');
+      viewerNotice.classList.add('hidden');
+    } else {
+      badge.textContent = 'Consultation';
+      badge.className = 'role-pill role-viewer';
+      trActions.classList.add('hidden');
+      viewerNotice.classList.remove('hidden');
+    }
+  }
+
+  function launchApp() {
+    document.getElementById('welcome-screen').classList.add('hidden');
+    document.getElementById('app-shell').classList.remove('hidden');
+    applyRoleUI();
+    initSelectors();
+    switchTab('dashboard');
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    const views = ['dashboard', 'cotisations', 'caisse', 'bilans'];
+    for (const v of views) {
+      document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+      document.getElementById(`nav-${v}`).classList.toggle('active', v === tab);
+    }
+    if (tab === 'dashboard') renderDashboard();
+    if (tab === 'cotisations') renderCotisations();
+    if (tab === 'caisse') renderCaisse();
+    if (tab === 'bilans') renderBilanPreviews();
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  let selectorsReady = false;
+  function initSelectors() {
+    if (selectorsReady) return;
+    const now = new Date();
+    const curMonth = now.getMonth();
+    const curYear = now.getFullYear();
+    const years = [];
+    for (let y = curYear - 2; y <= curYear + 2; y++) years.push(y);
+
+    const monthOpts = MONTHS.map((m, i) => `<option value="${i}" ${i === curMonth ? 'selected' : ''}>${m}</option>`).join('');
+    const yearOpts = years.map(y => `<option value="${y}" ${y === curYear ? 'selected' : ''}>${y}</option>`).join('');
+
+    document.getElementById('cotis-month-select').innerHTML = monthOpts;
+    document.getElementById('cotis-year-select').innerHTML = yearOpts;
+    document.getElementById('bilan-month-select').innerHTML = monthOpts;
+    document.getElementById('bilan-month-year-select').innerHTML = yearOpts;
+    document.getElementById('bilan-year-select').innerHTML = yearOpts;
+    document.getElementById('modal-member-year').innerHTML = yearOpts;
+    selectorsReady = true;
+  }
+
+  function renderDashboard() {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const { otherIn, totalOut, balance } = computeTotals();
+
+    let yearCotis = 0;
+    for (let m = 0; m < 12; m++) {
+      for (const mem of MEMBERS) if (isPaid(curYear, m, mem.id)) yearCotis += COTISATION_MENSUELLE;
+    }
+
+    document.getElementById('dash-total-balance').textContent = formatFCFA(balance);
+    document.getElementById('dash-year-label').textContent = curYear;
+    document.getElementById('dash-year-cotis').textContent = formatFCFA(yearCotis);
+    document.getElementById('dash-other-in').textContent = formatFCFA(otherIn);
+    document.getElementById('dash-total-out').textContent = formatFCFA(totalOut);
+
+    let paidCount = 0;
+    let quickHtml = '';
+    for (const mem of MEMBERS) {
+      const paid = isPaid(curYear, curMonth, mem.id);
+      if (paid) paidCount++;
+      quickHtml += `
+        <div class="member-item">
+          <div class="member-left" onclick="openMemberModal('${mem.id}')">
+            <div class="avatar ${paid ? 'paid' : ''}">${getInitials(mem.name)}</div>
+            <div>
+              <div class="member-name">${escapeHtml(mem.name)} ${mem.role.includes('Trésorier') ? '<span class="badge-treasurer">Trésorier</span>' : ''}</div>
+              <div class="member-meta">${mem.role}</div>
+            </div>
+          </div>
+          <span class="badge ${paid ? 'badge-paid' : 'badge-unpaid'}">${paid ? 'Payé' : 'En attente'}</span>
+        </div>
+      `;
+    }
+
+    document.getElementById('dash-current-month-name').textContent = `${MONTHS[curMonth]} ${curYear}`;
+    document.getElementById('dash-month-ratio').textContent = `${paidCount} / 7 payés`;
+    document.getElementById('dash-month-collected').textContent = formatFCFA(paidCount * COTISATION_MENSUELLE);
+    document.getElementById('dash-month-progress').style.width = `${Math.round((paidCount / 7) * 100)}%`;
+    document.getElementById('dash-members-quick').innerHTML = quickHtml;
+
+    document.getElementById('dash-chart-year').textContent = curYear;
+    let chartHtml = '';
+    for (let m = 0; m < 12; m++) {
+      let mCount = 0;
+      for (const mem of MEMBERS) if (isPaid(curYear, m, mem.id)) mCount++;
+      const pct = Math.round((mCount / 7) * 100);
+      chartHtml += `
+        <div class="bar-col" title="${MONTHS[m]}: ${mCount * 1000} FCFA">
+          <div class="bar-track">
+            <div class="bar-fill ${mCount === 7 ? 'full' : ''}" style="height:${pct}%;"></div>
+          </div>
+          <span class="bar-label">${MONTHS_SHORT[m][0]}</span>
+        </div>
+      `;
+    }
+    document.getElementById('dash-bar-chart').innerHTML = chartHtml;
+  }
+
+  function renderCotisations() {
+    const month = Number(document.getElementById('cotis-month-select').value);
+    const year = Number(document.getElementById('cotis-year-select').value);
+
+    let html = '';
+    for (const mem of MEMBERS) {
+      const paid = isPaid(year, month, mem.id);
+      let yearPaidMonths = 0;
+      for (let m = 0; m < 12; m++) if (isPaid(year, m, mem.id)) yearPaidMonths++;
+
+      html += `
+        <div class="member-item">
+          <div class="member-left" onclick="openMemberModal('${mem.id}')">
+            <div class="avatar ${paid ? 'paid' : ''}">${getInitials(mem.name)}</div>
+            <div>
+              <div class="member-name">${escapeHtml(mem.name)} ${mem.role.includes('Trésorier') ? '<span class="badge-treasurer">Trésorier</span>' : ''}</div>
+              <div class="member-meta">${yearPaidMonths}/12 mois payés en ${year} • ${formatFCFA(yearPaidMonths * 1000)}</div>
+            </div>
+          </div>
+          ${isTreasurer
+            ? (paid
+                ? `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                    <span class="badge badge-paid">Payé ✓</span>
+                    <button class="btn-icon-del" title="Supprimer cette cotisation" onclick="togglePayment(${year}, ${month}, '${mem.id}')">
+                      ${trashIconSvg()}
+                    </button>
+                   </div>`
+                : `<button class="btn btn-sm btn-primary" onclick="togglePayment(${year}, ${month}, '${mem.id}')">
+                    Valider 1 000 F
+                   </button>`)
+            : `<span class="badge ${paid ? 'badge-paid' : 'badge-unpaid'}">${paid ? 'Payé (1 000 F)' : 'Non payé'}</span>`
+          }
+        </div>
+      `;
+    }
+    document.getElementById('cotis-members-list').innerHTML = html;
+  }
+
+  async function togglePayment(year, month, memberId, fromModal = false) {
+    if (!isTreasurer) return;
+    const key = payKey(year, month, memberId);
+    const mem = MEMBERS.find(m => m.id === memberId);
+
+    if (isPaid(year, month, memberId)) {
+      if (!confirm(`Voulez-vous vraiment supprimer la cotisation de ${mem.name} pour ${MONTHS[month]} ${year} (1 000 FCFA) ?`)) return;
+      delete state.payments[key];
+      state.transactions = state.transactions.filter(t => t.refKey !== key);
+    } else {
+      const d = todayISO();
+      state.payments[key] = { paid: true, amount: COTISATION_MENSUELLE, date: d };
+      state.transactions.unshift({
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: 'cotisation',
+        label: `Cotisation ${MONTHS[month]} ${year} - ${mem.name}`,
+        amount: COTISATION_MENSUELLE,
+        date: d,
+        refKey: key
+      });
+    }
+    renderCotisations();
+    if (fromModal) renderMemberYearGrid();
+    await saveState();
+  }
+
+  function openMemberModal(memberId) {
+    activeModalMemberId = memberId;
+    const mem = MEMBERS.find(m => m.id === memberId);
+    document.getElementById('modal-member-title').textContent = `${mem.name} (${mem.role})`;
+    document.getElementById('modal-member-year').value = document.getElementById('cotis-year-select').value;
+    document.getElementById('modal-member-hint').textContent = isTreasurer
+      ? 'Touchez un mois pour valider ou supprimer le paiement de 1 000 FCFA.'
+      : 'Consultation de l\'historique des paiements sur les douze mois de l\'année.';
+    renderMemberYearGrid();
+    document.getElementById('modal-member').classList.remove('hidden');
+  }
+
+  function renderMemberYearGrid() {
+    if (!activeModalMemberId) return;
+    const year = Number(document.getElementById('modal-member-year').value);
+    let html = '';
+    for (let m = 0; m < 12; m++) {
+      const paid = isPaid(year, m, activeModalMemberId);
+      html += `
+        <button class="month-chip ${paid ? 'paid' : ''} ${!isTreasurer ? 'readonly' : ''}"
+          onclick="${isTreasurer ? `togglePayment(${year}, ${m}, '${activeModalMemberId}', true)` : ''}">
+          <div>${MONTHS[m]}</div>
+          <div style="font-size:11px; margin-top:2px;">${paid ? '1 000 F ✓' : 'Impayé'}</div>
+        </button>
+      `;
+    }
+    document.getElementById('modal-member-grid').innerHTML = html;
+  }
+
+  function renderCaisse() {
+    const list = document.getElementById('caisse-tx-list');
+    if (state.transactions.length === 0) {
+      list.innerHTML = `<p style="font-size:13px; color:var(--muted); text-align:center; margin:14px 0;">Aucune opération n'a encore été enregistrée dans la caisse.</p>`;
+      return;
+    }
+
+    const sorted = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    let html = '';
+    for (const tx of sorted) {
+      const isOut = tx.type === 'depense';
+      html += `
+        <div class="tx-item">
+          <div style="min-width:0;">
+            <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              ${escapeHtml(tx.label)}
+            </div>
+            <div style="font-size:11px; color:var(--muted);">
+              ${tx.date} • ${tx.type === 'cotisation' ? 'Cotisation' : (isOut ? 'Dépense' : 'Entrée')}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <span class="${isOut ? 'tx-amount-out' : 'tx-amount-in'}">
+              ${isOut ? '-' : '+'}${formatFCFA(tx.amount)}
+            </span>
+            ${isTreasurer
+              ? `<button class="btn-icon-del" onclick="deleteTx('${tx.id}')" title="Supprimer cette opération">
+                  ${trashIconSvg()}
+                 </button>`
+              : ''}
+          </div>
+        </div>
+      `;
+    }
+    list.innerHTML = html;
+  }
+
+  function openTxModal(type) {
+    if (!isTreasurer) return;
+    currentTxType = type;
+    document.getElementById('modal-tx-title').textContent = type === 'depense' ? 'Enregistrer une dépense' : 'Enregistrer une autre entrée';
+    document.getElementById('tx-label').value = '';
+    document.getElementById('tx-amount').value = '';
+    document.getElementById('tx-date').value = todayISO();
+    document.getElementById('modal-tx').classList.remove('hidden');
+  }
+
+  async function saveTransaction() {
+    if (!isTreasurer) return;
+    const label = document.getElementById('tx-label').value.trim();
+    const amount = Number(document.getElementById('tx-amount').value);
+    const date = document.getElementById('tx-date').value || todayISO();
+
+    if (!label || !amount || amount <= 0) {
+      alert('Veuillez saisir un libellé et un montant valide.');
+      return;
+    }
+
+    state.transactions.unshift({ id: 'tx_' + Date.now(), type: currentTxType, label, amount, date });
+    closeModal('modal-tx');
+    renderCaisse();
+    await saveState();
+  }
+
+  async function deleteTx(id) {
+    if (!isTreasurer) return;
+    const tx = state.transactions.find(t => t.id === id);
+    if (!tx) return;
+
+    const msg = tx.type === 'cotisation'
+      ? `Voulez-vous vraiment supprimer cette cotisation (${tx.label} - ${formatFCFA(tx.amount)}) ? Le mois concerné redeviendra "Non payé".`
+      : `Voulez-vous vraiment supprimer cette opération (${tx.label} - ${formatFCFA(tx.amount)}) ?`;
+
+    if (!confirm(msg)) return;
+    if (tx.type === 'cotisation' && tx.refKey) delete state.payments[tx.refKey];
+    state.transactions = state.transactions.filter(t => t.id !== id);
+    renderCaisse();
+    await saveState();
+  }
+
+  function getMonthlyStats(year, month) {
+    let cotisCollected = 0;
+    const membersStatus = MEMBERS.map(mem => {
+      const key = payKey(year, month, mem.id);
+      const p = state.payments[key];
+      const paid = Boolean(p?.paid);
+      if (paid) cotisCollected += COTISATION_MENSUELLE;
+      return { ...mem, paid, date: p?.date || '-' };
+    });
+
+    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+    let otherIn = 0;
+    let out = 0;
+    const otherTxs = [];
+
+    for (const tx of state.transactions) {
+      if ((tx.date || '').startsWith(prefix) && tx.type !== 'cotisation') {
+        otherTxs.push(tx);
+        if (tx.type === 'entree') otherIn += Number(tx.amount);
+        if (tx.type === 'depense') out += Number(tx.amount);
+      }
+    }
+
+    return {
+      cotisCollected,
+      expected: MEMBERS.length * COTISATION_MENSUELLE,
+      otherIn,
+      out,
+      monthNet: cotisCollected + otherIn - out,
+      membersStatus,
+      otherTxs
+    };
+  }
+
+  function getAnnualStats(year) {
+    let totalCotis = 0;
+    const rows = MEMBERS.map(mem => {
+      let paidMonths = 0;
+      const months = [];
+      for (let m = 0; m < 12; m++) {
+        const p = isPaid(year, m, mem.id);
+        if (p) paidMonths++;
+        months.push(p);
+      }
+      const totalMem = paidMonths * COTISATION_MENSUELLE;
+      totalCotis += totalMem;
+      return { ...mem, months, paidMonths, totalMem, due: (12 - paidMonths) * COTISATION_MENSUELLE };
+    });
+
+    const yearPrefix = `${year}-`;
+    let otherIn = 0;
+    let totalOut = 0;
+    for (const tx of state.transactions) {
+      if ((tx.date || '').startsWith(yearPrefix) && tx.type !== 'cotisation') {
+        if (tx.type === 'entree') otherIn += Number(tx.amount);
+        if (tx.type === 'depense') totalOut += Number(tx.amount);
+      }
+    }
+
+    return {
+      totalCotis,
+      expected: MEMBERS.length * 12 * COTISATION_MENSUELLE,
+      otherIn,
+      totalOut,
+      yearNet: totalCotis + otherIn - totalOut,
+      rows
+    };
+  }
+
+  function renderBilanPreviews() {
+    const m = Number(document.getElementById('bilan-month-select').value);
+    const my = Number(document.getElementById('bilan-month-year-select').value);
+    const mStats = getMonthlyStats(my, m);
+
+    document.getElementById('bilan-month-preview').innerHTML = `
+      <div class="bilan-preview-head">
+        <div>
+          <div style="font-size:10px; font-weight:800; color:var(--red-primary); text-transform:uppercase;">Croix-Rouge Camerounaise</div>
+          <div style="font-size:14px; font-weight:800;">Bilan Mensuel • ${MONTHS[m]} ${my}</div>
+          <div style="font-size:11px; color:var(--muted);">Comité d'Arrondissement de Yaoundé 5</div>
+        </div>
+        ${createCameroonRedCrossLogoSVG('bilan-m-prev', 46)}
+      </div>
+      <div>Cotisations reçues : <strong>${formatFCFA(mStats.cotisCollected)}</strong> sur ${formatFCFA(mStats.expected)}</div>
+      <div>Autres entrées : <strong>${formatFCFA(mStats.otherIn)}</strong> • Dépenses : <strong>${formatFCFA(mStats.out)}</strong></div>
+      <div>Solde du mois : <strong style="color:var(--green);">${formatFCFA(mStats.monthNet)}</strong></div>
+    `;
+
+    const y = Number(document.getElementById('bilan-year-select').value);
+    const yStats = getAnnualStats(y);
+    const rate = Math.round((yStats.totalCotis / yStats.expected) * 100);
+
+    document.getElementById('bilan-year-preview').innerHTML = `
+      <div class="bilan-preview-head">
+        <div>
+          <div style="font-size:10px; font-weight:800; color:var(--red-primary); text-transform:uppercase;">Croix-Rouge Camerounaise</div>
+          <div style="font-size:14px; font-weight:800;">Bilan Annuel • Exercice ${y}</div>
+          <div style="font-size:11px; color:var(--muted);">Comité d'Arrondissement de Yaoundé 5</div>
+        </div>
+        ${createCameroonRedCrossLogoSVG('bilan-y-prev', 46)}
+      </div>
+      <div>Cotisations annuelles : <strong>${formatFCFA(yStats.totalCotis)}</strong> sur ${formatFCFA(yStats.expected)} (${rate}%)</div>
+      <div>Autres entrées : <strong>${formatFCFA(yStats.otherIn)}</strong> • Dépenses : <strong>${formatFCFA(yStats.totalOut)}</strong></div>
+      <div>Solde net de l'année : <strong style="color:var(--green);">${formatFCFA(yStats.yearNet)}</strong></div>
+    `;
+  }
+
+  function buildMonthlyReportHTML(m, y, mode = 'print') {
+    const st = getMonthlyStats(y, m);
+    const global = computeTotals();
+    const logoHtml = mode === 'word'
+      ? getLogoForDocument('word-m', 74)
+      : (mode === 'screen' ? createCameroonRedCrossLogoSVG('screen-m', 58) : getLogoForDocument('print-m', 70));
+
+    return `
+      <div class="print-header" style="display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #C8102E; padding-bottom:12px; margin-bottom:16px;">
+        <div>
+          <div style="font-size:11px; font-weight:700; color:#C8102E; text-transform:uppercase;">Croix-Rouge Camerounaise</div>
+          <h2 style="margin:2px 0; font-size:16px;">Bilan Mensuel - Caisse des Formateurs</h2>
+          <div style="font-size:12px;">Comité d'Arrondissement de Yaoundé 5 • Période : <strong>${MONTHS[m]} ${y}</strong></div>
+        </div>
+        <div>${logoHtml}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:12px;">
+        <tr>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Cotisations reçues</small><br><strong>${formatFCFA(st.cotisCollected)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Autres entrées</small><br><strong>${formatFCFA(st.otherIn)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Dépenses du mois</small><br><strong>${formatFCFA(st.out)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Solde global caisse</small><br><strong>${formatFCFA(global.balance)}</strong></td>
+        </tr>
+      </table>
+
+      <h4 style="margin:10px 0 6px;">État des cotisations (1 000 FCFA par formateur)</h4>
+      <table class="print-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="background:#F1F5F9;">
+            <th style="border:1px solid #CBD5E1; padding:6px;">#</th>
+            <th style="border:1px solid #CBD5E1; padding:6px;">Nom du Formateur</th>
+            <th style="border:1px solid #CBD5E1; padding:6px;">Fonction</th>
+            <th style="border:1px solid #CBD5E1; padding:6px;">Statut</th>
+            <th style="border:1px solid #CBD5E1; padding:6px;">Montant</th>
+            <th style="border:1px solid #CBD5E1; padding:6px;">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${st.membersStatus.map((r, idx) => `
+            <tr>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${idx + 1}</td>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${escapeHtml(r.name)}</td>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${r.role}</td>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${r.paid ? 'PAYÉ' : 'NON PAYÉ'}</td>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${r.paid ? '1 000 FCFA' : '0 FCFA'}</td>
+              <td style="border:1px solid #CBD5E1; padding:6px;">${r.date}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      ${st.otherTxs.length > 0 ? `
+        <h4 style="margin:14px 0 6px;">Autres entrées et dépenses du mois</h4>
+        <table class="print-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="background:#F1F5F9;">
+              <th style="border:1px solid #CBD5E1; padding:6px;">Date</th>
+              <th style="border:1px solid #CBD5E1; padding:6px;">Type</th>
+              <th style="border:1px solid #CBD5E1; padding:6px;">Libellé</th>
+              <th style="border:1px solid #CBD5E1; padding:6px;">Montant</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${st.otherTxs.map(t => `
+              <tr>
+                <td style="border:1px solid #CBD5E1; padding:6px;">${t.date}</td>
+                <td style="border:1px solid #CBD5E1; padding:6px;">${t.type === 'depense' ? 'Dépense' : 'Entrée'}</td>
+                <td style="border:1px solid #CBD5E1; padding:6px;">${escapeHtml(t.label)}</td>
+                <td style="border:1px solid #CBD5E1; padding:6px;">${formatFCFA(t.amount)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : ''}
+
+      <div class="print-sign" style="margin-top:24px; display:flex; justify-content:space-between; font-size:12px;">
+        <div>Édité le : ${todayISO()}</div>
+        <div>Le Trésorier : <strong>Ombede Lavie</strong></div>
+      </div>
+    `;
+  }
+
+  function buildAnnualReportHTML(y, mode = 'print') {
+    const st = getAnnualStats(y);
+    const global = computeTotals();
+    const logoHtml = mode === 'word'
+      ? getLogoForDocument('word-a', 74)
+      : (mode === 'screen' ? createCameroonRedCrossLogoSVG('screen-a', 58) : getLogoForDocument('print-a', 70));
+
+    return `
+      <div class="print-header" style="display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #C8102E; padding-bottom:12px; margin-bottom:16px;">
+        <div>
+          <div style="font-size:11px; font-weight:700; color:#C8102E; text-transform:uppercase;">Croix-Rouge Camerounaise</div>
+          <h2 style="margin:2px 0; font-size:16px;">Bilan Annuel - Caisse des Formateurs</h2>
+          <div style="font-size:12px;">Comité d'Arrondissement de Yaoundé 5 • Exercice : <strong>${y}</strong></div>
+        </div>
+        <div>${logoHtml}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:12px;">
+        <tr>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Total Cotisations ${y}</small><br><strong>${formatFCFA(st.totalCotis)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Autres entrées ${y}</small><br><strong>${formatFCFA(st.otherIn)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Dépenses ${y}</small><br><strong>${formatFCFA(st.totalOut)}</strong></td>
+          <td style="border:1px solid #CBD5E1; padding:8px;"><small>Solde global caisse</small><br><strong>${formatFCFA(global.balance)}</strong></td>
+        </tr>
+      </table>
+
+      <h4 style="margin:10px 0 6px;">Tableau annuel des cotisations par formateur</h4>
+      <table class="print-table" style="width:100%; border-collapse:collapse; font-size:11px;">
+        <thead>
+          <tr style="background:#F1F5F9;">
+            <th style="border:1px solid #CBD5E1; padding:5px;">Formateur</th>
+            ${MONTHS_SHORT.map(ms => `<th style="border:1px solid #CBD5E1; padding:4px; text-align:center;">${ms[0]}</th>`).join('')}
+            <th style="border:1px solid #CBD5E1; padding:5px;">Payé</th>
+            <th style="border:1px solid #CBD5E1; padding:5px;">Reste</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${st.rows.map(r => `
+            <tr>
+              <td style="border:1px solid #CBD5E1; padding:5px;">${escapeHtml(r.name)}</td>
+              ${r.months.map(p => `<td style="border:1px solid #CBD5E1; padding:4px; text-align:center;">${p ? '✓' : '-'}</td>`).join('')}
+              <td style="border:1px solid #CBD5E1; padding:5px;"><strong>${formatFCFA(r.totalMem)}</strong></td>
+              <td style="border:1px solid #CBD5E1; padding:5px;">${formatFCFA(r.due)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+
+      <div class="print-sign" style="margin-top:24px; display:flex; justify-content:space-between; font-size:12px;">
+        <div>Édité le : ${todayISO()}</div>
+        <div>Le Trésorier : <strong>Ombede Lavie</strong></div>
+      </div>
+    `;
+  }
+
+  function previewMonthlyOnScreen() {
+    const m = Number(document.getElementById('bilan-month-select').value);
+    const y = Number(document.getElementById('bilan-month-year-select').value);
+    document.getElementById('modal-report-title').textContent = `Bilan • ${MONTHS[m]} ${y}`;
+    document.getElementById('modal-report-body').innerHTML = buildMonthlyReportHTML(m, y, 'screen');
+    document.getElementById('modal-report-preview').classList.remove('hidden');
+  }
+
+  function previewAnnualOnScreen() {
+    const y = Number(document.getElementById('bilan-year-select').value);
+    document.getElementById('modal-report-title').textContent = `Bilan Annuel • ${y}`;
+    document.getElementById('modal-report-body').innerHTML = buildAnnualReportHTML(y, 'screen');
+    document.getElementById('modal-report-preview').classList.remove('hidden');
+  }
+
+  // ==================== GÉNÉRATION DIRECTE DE VRAIS PDF (MOBILE & PC) ====================
+  function triggerFileDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 10000);
+  }
+
+  function savePdfDocument(doc, filename) {
+    const blob = doc.output('blob');
+    triggerFileDownload(blob, filename);
+  }
+
+  function drawPdfHeader(doc, title, subtitle) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(200, 16, 46);
+    doc.text('CROIX-ROUGE CAMEROUNAISE', 14, 16);
+
+    doc.setFontSize(15);
+    doc.setTextColor(20, 20, 20);
+    doc.text(title, 14, 24);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(80, 80, 80);
+    doc.text(subtitle, 14, 30);
+
+    if (cachedLogoPng) {
+      try { doc.addImage(cachedLogoPng, 'PNG', 170, 8, 24, 24); } catch (e) {}
+    }
+    doc.setDrawColor(200, 16, 46);
+    doc.setLineWidth(0.8);
+    doc.line(14, 35, 196, 35);
+  }
+
+  function downloadMonthlyPDF() {
+    const m = Number(document.getElementById('bilan-month-select').value);
+    const y = Number(document.getElementById('bilan-month-year-select').value);
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      document.getElementById('print-area').innerHTML = buildMonthlyReportHTML(m, y, 'print');
+      window.print();
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const st = getMonthlyStats(y, m);
+    const global = computeTotals();
+
+    drawPdfHeader(doc, 'Bilan Mensuel - Caisse des Formateurs', `Comité d'Arrondissement de Yaoundé 5 - ${MONTHS[m]} ${y}`);
+
+    let yPos = 43;
+    doc.setFontSize(10);
+    doc.setTextColor(20, 20, 20);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Cotisations reçues : ${formatFCFA(st.cotisCollected)} / ${formatFCFA(st.expected)}`, 14, yPos);
+    doc.text(`Solde global en caisse : ${formatFCFA(global.balance)}`, 115, yPos);
+    yPos += 6;
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Autres entrées : ${formatFCFA(st.otherIn)}`, 14, yPos);
+    doc.text(`Dépenses du mois : ${formatFCFA(st.out)}`, 115, yPos);
+    yPos += 10;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('État des cotisations (1 000 FCFA par formateur)', 14, yPos);
+    yPos += 4;
+
+    // En-tête du tableau
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, yPos, 182, 8, 'F');
+    doc.setFontSize(9);
+    doc.text('#', 16, yPos + 5.5);
+    doc.text('Nom du Formateur', 24, yPos + 5.5);
+    doc.text('Fonction', 82, yPos + 5.5);
+    doc.text('Statut', 130, yPos + 5.5);
+    doc.text('Montant', 154, yPos + 5.5);
+    doc.text('Date', 177, yPos + 5.5);
+    yPos += 8;
+
+    doc.setFont('helvetica', 'normal');
+    st.membersStatus.forEach((r, idx) => {
+      doc.setDrawColor(210, 215, 220);
+      doc.rect(14, yPos, 182, 8);
+      doc.text(String(idx + 1), 16, yPos + 5.5);
+      doc.text(r.name.substring(0, 28), 24, yPos + 5.5);
+      doc.text(r.role, 82, yPos + 5.5);
+      doc.setTextColor(r.paid ? 14 : 200, r.paid ? 138 : 16, r.paid ? 75 : 46);
+      doc.text(r.paid ? 'PAYÉ' : 'IMPAYÉ', 130, yPos + 5.5);
+      doc.setTextColor(20, 20, 20);
+      doc.text(r.paid ? '1 000 F' : '0 F', 154, yPos + 5.5);
+      doc.text(r.date, 177, yPos + 5.5);
+      yPos += 8;
+    });
+
+    if (st.otherTxs.length > 0) {
+      yPos += 8;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('Autres entrées et dépenses du mois', 14, yPos);
+      yPos += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      for (const t of st.otherTxs) {
+        if (yPos > 270) { doc.addPage(); yPos = 20; }
+        const prefix = t.type === 'depense' ? 'Dépense' : 'Entrée';
+        doc.text(`${t.date} - [${prefix}] ${t.label.substring(0, 48)} : ${formatFCFA(t.amount)}`, 14, yPos);
+        yPos += 6;
+      }
+    }
+
+    yPos += 14;
+    if (yPos > 275) { doc.addPage(); yPos = 25; }
+    doc.setFontSize(10);
+    doc.text(`Édité le : ${todayISO()}`, 14, yPos);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Le Trésorier : Ombede Lavie', 135, yPos);
+
+    savePdfDocument(doc, `Bilan_Mensuel_CR_Yde5_${MONTHS[m]}_${y}.pdf`);
+  }
+
+  function downloadAnnualPDF() {
+    const y = Number(document.getElementById('bilan-year-select').value);
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      document.getElementById('print-area').innerHTML = buildAnnualReportHTML(y, 'print');
+      window.print();
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const st = getAnnualStats(y);
+    const global = computeTotals();
+
+    drawPdfHeader(doc, 'Bilan Annuel - Caisse des Formateurs', `Comité d'Arrondissement de Yaoundé 5 - Exercice ${y}`);
+
+    let yPos = 43;
+    doc.setFontSize(10);
+    doc.setTextColor(20, 20, 20);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Cotisations ${y} : ${formatFCFA(st.totalCotis)} / ${formatFCFA(st.expected)}`, 14, yPos);
+    doc.text(`Solde global en caisse : ${formatFCFA(global.balance)}`, 115, yPos);
+    yPos += 6;
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Autres entrées : ${formatFCFA(st.otherIn)}`, 14, yPos);
+    doc.text(`Dépenses ${y} : ${formatFCFA(st.totalOut)}`, 115, yPos);
+    yPos += 10;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('Tableau annuel des cotisations par formateur', 14, yPos);
+    yPos += 4;
+
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, yPos, 182, 8, 'F');
+    doc.setFontSize(8);
+    doc.text('Formateur', 16, yPos + 5.5);
+    MONTHS_SHORT.forEach((ms, idx) => {
+      doc.text(ms[0], 66 + idx * 7.5, yPos + 5.5);
+    });
+    doc.text('Payé', 158, yPos + 5.5);
+    doc.text('Reste', 178, yPos + 5.5);
+    yPos += 8;
+
+    doc.setFont('helvetica', 'normal');
+    st.rows.forEach((r) => {
+      doc.setDrawColor(210, 215, 220);
+      doc.rect(14, yPos, 182, 8);
+      doc.text(r.name.substring(0, 24), 16, yPos + 5.5);
+      r.months.forEach((p, idx) => {
+        doc.setTextColor(p ? 14 : 150, p ? 138 : 150, p ? 75 : 150);
+        doc.text(p ? 'OK' : '-', 65 + idx * 7.5, yPos + 5.5);
+      });
+      doc.setTextColor(20, 20, 20);
+      doc.text(formatFCFA(r.totalMem), 156, yPos + 5.5);
+      doc.text(formatFCFA(r.due), 176, yPos + 5.5);
+      yPos += 8;
+    });
+
+    yPos += 14;
+    doc.setFontSize(10);
+    doc.text(`Édité le : ${todayISO()}`, 14, yPos);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Le Trésorier : Ombede Lavie', 135, yPos);
+
+    savePdfDocument(doc, `Bilan_Annuel_CR_Yde5_${y}.pdf`);
+  }
+
+  function downloadWordFile(filename, bodyHtml) {
+    const docHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8" />
+        <title>${escapeHtml(filename)}</title>
+        <style>body { font-family: Arial, sans-serif; color: #111; }</style>
+      </head>
+      <body>${bodyHtml}</body>
+      </html>
+    `;
+    const blob = new Blob(['\uFEFF' + docHtml], { type: 'application/msword;charset=utf-8' });
+    triggerFileDownload(blob, filename);
+  }
+
+  function downloadMonthlyDOC() {
+    const m = Number(document.getElementById('bilan-month-select').value);
+    const y = Number(document.getElementById('bilan-month-year-select').value);
+    downloadWordFile(`Bilan_Mensuel_CR_Yde5_${MONTHS[m]}_${y}.doc`, buildMonthlyReportHTML(m, y, 'word'));
+  }
+
+  function downloadAnnualDOC() {
+    const y = Number(document.getElementById('bilan-year-select').value);
+    downloadWordFile(`Bilan_Annuel_CR_Yde5_${y}.doc`, buildAnnualReportHTML(y, 'word'));
+  }
+
+  function downloadCSV(filename, lines) {
+    const csvContent = '\uFEFF' + lines.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    triggerFileDownload(blob, filename);
+  }
+
+  function downloadMonthlyCSV() {
+    const m = Number(document.getElementById('bilan-month-select').value);
+    const y = Number(document.getElementById('bilan-month-year-select').value);
+    const st = getMonthlyStats(y, m);
+
+    const lines = [
+      `Croix-Rouge Camerounaise - Comité d'Arrondissement Yaoundé 5`,
+      `Bilan Mensuel;${MONTHS[m]} ${y}`,
+      `Formateur;Fonction;Statut;Montant (FCFA);Date`
+    ];
+    for (const r of st.membersStatus) {
+      lines.push(`${r.name};${r.role};${r.paid ? 'Payé' : 'Non payé'};${r.paid ? 1000 : 0};${r.date}`);
+    }
+    lines.push('');
+    lines.push(`Total Cotisations;${st.cotisCollected}`);
+    lines.push(`Autres Entrées;${st.otherIn}`);
+    lines.push(`Dépenses;${st.out}`);
+    lines.push(`Solde du mois;${st.monthNet}`);
+
+    downloadCSV(`Bilan_Mensuel_CR_Yde5_${MONTHS[m]}_${y}.csv`, lines);
+  }
+
+  function downloadAnnualCSV() {
+    const y = Number(document.getElementById('bilan-year-select').value);
+    const st = getAnnualStats(y);
+
+    const lines = [
+      `Croix-Rouge Camerounaise - Comité d'Arrondissement Yaoundé 5`,
+      `Bilan Annuel;${y}`,
+      `Formateur;${MONTHS_SHORT.join(';')};Total Payé (FCFA);Reste à payer (FCFA)`
+    ];
+    for (const r of st.rows) {
+      lines.push(`${r.name};${r.months.map(p => p ? '1000' : '0').join(';')};${r.totalMem};${r.due}`);
+    }
+    lines.push('');
+    lines.push(`Total Cotisations Annuelles;${st.totalCotis}`);
+    lines.push(`Autres Entrées Annuelles;${st.otherIn}`);
+    lines.push(`Dépenses Annuelles;${st.totalOut}`);
+    lines.push(`Solde Net Annuel;${st.yearNet}`);
+
+    downloadCSV(`Bilan_Annuel_CR_Yde5_${y}.csv`, lines);
+  }
+
+  // ==================== SAUVEGARDE & PARAMÈTRES ====================
+  function exportSyncFile() {
+    const payload = {
+      app: 'CR-YDE5-FORMATEURS',
+      exportedAt: new Date().toISOString(),
+      payments: state.payments,
+      transactions: state.transactions
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    triggerFileDownload(blob, `caisse_cr_yde5_${todayISO()}.json`);
+  }
+
+  function importSyncFile(event) {
+    if (!isTreasurer) return;
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.app !== 'CR-YDE5-FORMATEURS') {
+          alert('Ce fichier n\'est pas une sauvegarde valide de l\'application.');
+          return;
+        }
+        state.payments = data.payments || {};
+        state.transactions = data.transactions || [];
+        await saveState();
+        refreshAllViews();
+        alert('La sauvegarde a été restaurée et synchronisée en temps réel.');
+      } catch (err) {
+        alert('Impossible de lire ce fichier.');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function openSettingsModal() {
+    const inp = document.getElementById('new-pin-input');
+    inp.value = '';
+    inp.type = 'password';
+    document.querySelector('#modal-settings .eye-btn').textContent = 'Voir';
+    document.getElementById('modal-settings').classList.remove('hidden');
+  }
+
+  async function changePin() {
+    const val = document.getElementById('new-pin-input').value.trim();
+    if (val.length < 4) {
+      alert('Le code PIN doit contenir au moins 4 chiffres.');
+      return;
+    }
+    state.pinHash = hashPin(val);
+    await saveState();
+    closeModal('modal-settings');
+    alert('Votre nouveau code PIN a été enregistré et synchronisé.');
+  }
+
+  async function loadDemoData() {
+    const y = new Date().getFullYear();
+    state.payments = {};
+    state.transactions = [];
+    for (let m = 0; m < 3; m++) {
+      MEMBERS.forEach((mem, idx) => {
+        if (m < 2 || idx < 5) {
+          const key = payKey(y, m, mem.id);
+          const d = `${y}-${String(m + 1).padStart(2, '0')}-05`;
+          state.payments[key] = { paid: true, amount: 1000, date: d };
+          state.transactions.push({
+            id: `demo_${m}_${idx}`,
+            type: 'cotisation',
+            label: `Cotisation ${MONTHS[m]} ${y} - ${mem.name}`,
+            amount: 1000,
+            date: d,
+            refKey: key
+          });
+        }
+      });
+    }
+    state.transactions.push({
+      id: 'demo_dep_1',
+      type: 'depense',
+      label: 'Achat de marqueurs et fiches de secourisme',
+      amount: 3500,
+      date: `${y}-02-15`
+    });
+    await saveState();
+    closeModal('modal-settings');
+    switchTab('dashboard');
+  }
+
+  async function resetAllData() {
+    if (!confirm('Attention : cette action va effacer toutes les cotisations et opérations enregistrées. Souhaitez-vous continuer ?')) return;
+    const keepHash = state.pinHash;
+    state = defaultState();
+    state.pinHash = keepHash;
+    await saveState();
+    closeModal('modal-settings');
+    switchTab('dashboard');
+  }
+
+  // Démarrage de l'application
+  updateWelcomeSummary();
+  initFirebaseRealtime();
+</script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isTreasurer() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'ombedelavie@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidCaisse(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.orgName is string && data.orgName.size() >= 1 && data.orgName.size() <= 160 &&
+             data.monthlyFee is int && data.monthlyFee >= 1 && data.monthlyFee <= 1000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.treasurerName is string && data.treasurerName.size() >= 1 && data.treasurerName.size() <= 100;
+    }
+
+    function isValidPayment(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.year is int && data.year >= 2000 && data.year <= 2100 &&
+             data.month is int && data.month >= 0 && data.month <= 11 &&
+             data.memberId is string && isValidId(data.memberId) && data.memberId.size() <= 40 &&
+             data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 100 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 10000000 &&
+             isValidDateString(data.paidDate) &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128;
+    }
+
+    function isValidTransaction(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.type is string && (data.type == 'cotisation' || data.type == 'entree' || data.type == 'depense') &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 100000000 &&
+             isValidDateString(data.txDate) &&
+             (!('refKey' in data) || (data.refKey is string && data.refKey.size() >= 1 && data.refKey.size() <= 80 && data.refKey.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+             (!('beneficiary' in data) || (data.beneficiary is string && data.beneficiary.size() <= 100)) &&
+             (!('invoiceRef' in data) || (data.invoiceRef is string && data.invoiceRef.size() <= 60)) &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128;
+    }
+
+    function isValidPrivateConfig(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.pinHash is string && data.pinHash.size() >= 1 && data.pinHash.size() <= 128 &&
+             data.treasurerUid is string && data.treasurerUid.size() >= 1 && data.treasurerUid.size() <= 128;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.role is string && (data.role == 'member' || data.role == 'treasurer');
+    }
+
+    function isValidSession(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isValidDateString(data.sessionDate) &&
+             data.traineeCount is int && data.traineeCount >= 1 && data.traineeCount <= 10000 &&
+             data.trainerCount is int && data.trainerCount >= 1 && data.trainerCount <= 500 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+             (!('paidIndemnityIds' in data) || (data.paidIndemnityIds is string && data.paidIndemnityIds.size() <= 200 && data.paidIndemnityIds.matches('^[a-zA-Z0-9_,]*$'))) &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128;
+    }
+
+    function isValidMaterialExpense(data, caisseId) {
+      return data.caisseId is string && data.caisseId == caisseId &&
+             data.sessionId is string && isValidId(data.sessionId) &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+             data.amount is int && data.amount >= 1 && data.amount <= 100000000 &&
+             isValidDateString(data.expenseDate) &&
+             (!('beneficiary' in data) || (data.beneficiary is string && data.beneficiary.size() <= 100)) &&
+             (!('invoiceRef' in data) || (data.invoiceRef is string && data.invoiceRef.size() <= 60)) &&
+             data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128;
+    }
+
+    // 1. Committee Treasury metadata (non-PII; readable by signed-in trainers, writable only by Treasurer)
+    match /caisse/{caisseId} {
+      allow get: if isSignedIn() && isValidId(caisseId) && caisseId == 'yaounde5';
+      allow list: if false;
+
+      allow create: if isTreasurer() &&
+                       isValidId(caisseId) &&
+                       caisseId == 'yaounde5' &&
+                       isValidCaisse(incoming(), caisseId) &&
+                       incoming().keys().hasAll(['caisseId', 'orgName', 'monthlyFee', 'currency', 'treasurerName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['caisseId', 'orgName', 'monthlyFee', 'currency', 'treasurerName', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isTreasurer() &&
+                       isValidId(caisseId) &&
+                       caisseId == 'yaounde5' &&
+                       isValidCaisse(incoming(), caisseId) &&
+                       incoming().caisseId == existing().caisseId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['orgName', 'monthlyFee', 'currency', 'treasurerName', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 1a. Monthly dues payments subcollection
+      match /payments/{paymentId} {
+        allow get: if isSignedIn() && isValidId(caisseId) && isValidId(paymentId) && caisseId == 'yaounde5';
+        allow list: if isSignedIn() && caisseId == 'yaounde5' && resource.data.caisseId == 'yaounde5';
+
+        allow create: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(paymentId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidPayment(incoming(), caisseId) &&
+                         incoming().recordedByUid == request.auth.uid &&
+                         incoming().keys().hasAll(['caisseId', 'year', 'month', 'memberId', 'memberName', 'amount', 'paidDate', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['caisseId', 'year', 'month', 'memberId', 'memberName', 'amount', 'paidDate', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(paymentId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidPayment(incoming(), caisseId) &&
+                         incoming().caisseId == existing().caisseId &&
+                         incoming().year == existing().year &&
+                         incoming().month == existing().month &&
+                         incoming().memberId == existing().memberId &&
+                         incoming().recordedByUid == existing().recordedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['memberName', 'amount', 'paidDate', 'updatedAt']);
+
+        allow delete: if isTreasurer() && isValidId(caisseId) && isValidId(paymentId) && caisseId == 'yaounde5';
+      }
+
+      // 1b. Cashbook transactions subcollection
+      match /transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(caisseId) && isValidId(txId) && caisseId == 'yaounde5';
+        allow list: if isSignedIn() && caisseId == 'yaounde5' && resource.data.caisseId == 'yaounde5';
+
+        allow create: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(txId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidTransaction(incoming(), caisseId) &&
+                         incoming().recordedByUid == request.auth.uid &&
+                         incoming().keys().hasAll(['caisseId', 'type', 'label', 'amount', 'txDate', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['caisseId', 'type', 'label', 'amount', 'txDate', 'refKey', 'beneficiary', 'invoiceRef', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(txId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidTransaction(incoming(), caisseId) &&
+                         incoming().caisseId == existing().caisseId &&
+                         incoming().type == existing().type &&
+                         incoming().recordedByUid == existing().recordedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'amount', 'txDate', 'refKey', 'beneficiary', 'invoiceRef', 'updatedAt']);
+
+        allow delete: if isTreasurer() && isValidId(caisseId) && isValidId(txId) && caisseId == 'yaounde5';
+      }
+
+      // 1c. First-aid training sessions subcollection
+      match /sessions/{sessionId} {
+        allow get: if isSignedIn() && isValidId(caisseId) && isValidId(sessionId) && caisseId == 'yaounde5';
+        allow list: if isSignedIn() && caisseId == 'yaounde5' && resource.data.caisseId == 'yaounde5';
+
+        allow create: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(sessionId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidSession(incoming(), caisseId) &&
+                         incoming().recordedByUid == request.auth.uid &&
+                         incoming().keys().hasAll(['caisseId', 'title', 'sessionDate', 'traineeCount', 'trainerCount', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['caisseId', 'title', 'sessionDate', 'traineeCount', 'trainerCount', 'notes', 'paidIndemnityIds', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(sessionId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidSession(incoming(), caisseId) &&
+                         incoming().caisseId == existing().caisseId &&
+                         incoming().recordedByUid == existing().recordedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'sessionDate', 'traineeCount', 'trainerCount', 'notes', 'paidIndemnityIds', 'updatedAt']);
+
+        allow delete: if isTreasurer() && isValidId(caisseId) && isValidId(sessionId) && caisseId == 'yaounde5';
+      }
+
+      // 1d. Material purchase expenses linked to training sessions
+      match /material_expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(caisseId) && isValidId(expenseId) && caisseId == 'yaounde5';
+        allow list: if isSignedIn() && caisseId == 'yaounde5' && resource.data.caisseId == 'yaounde5';
+
+        allow create: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(expenseId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidMaterialExpense(incoming(), caisseId) &&
+                         incoming().recordedByUid == request.auth.uid &&
+                         incoming().keys().hasAll(['caisseId', 'sessionId', 'label', 'amount', 'expenseDate', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['caisseId', 'sessionId', 'label', 'amount', 'expenseDate', 'beneficiary', 'invoiceRef', 'recordedByUid', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isTreasurer() &&
+                         isValidId(caisseId) &&
+                         isValidId(expenseId) &&
+                         caisseId == 'yaounde5' &&
+                         isValidMaterialExpense(incoming(), caisseId) &&
+                         incoming().caisseId == existing().caisseId &&
+                         incoming().sessionId == existing().sessionId &&
+                         incoming().recordedByUid == existing().recordedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'amount', 'expenseDate', 'beneficiary', 'invoiceRef', 'updatedAt']);
+
+        allow delete: if isTreasurer() && isValidId(caisseId) && isValidId(expenseId) && caisseId == 'yaounde5';
+      }
+    }
+
+    // 2. Treasurer-only private lock settings (PIN hash never readable by non-treasurers)
+    match /caisse_private/{caisseId} {
+      allow get: if isTreasurer() && isValidId(caisseId) && caisseId == 'yaounde5';
+      allow list: if false;
+
+      allow create: if isTreasurer() &&
+                       isValidId(caisseId) &&
+                       caisseId == 'yaounde5' &&
+                       isValidPrivateConfig(incoming(), caisseId) &&
+                       incoming().treasurerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['caisseId', 'pinHash', 'treasurerUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['caisseId', 'pinHash', 'treasurerUid', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isTreasurer() &&
+                       isValidId(caisseId) &&
+                       caisseId == 'yaounde5' &&
+                       isValidPrivateConfig(incoming(), caisseId) &&
+                       incoming().caisseId == existing().caisseId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['pinHash', 'treasurerUid', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // 3. Owner-isolated user profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserProfile(incoming()) &&
+                       (incoming().role == 'member' || (incoming().role == 'treasurer' && isTreasurer())) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (incoming().role == existing().role || isTreasurer()) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 4. Trusted server-managed admin/treasurer UID registry
+    match /admins/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list, write: if false;
+    }
+  }
+}

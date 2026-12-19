@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "Caisse": {
+      "title": "Caisse",
+      "description": "Metadata for the Cameroon Red Cross Yaoundé 5 trainers treasury.",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Identifier of the treasury ('yaounde5')."
+        },
+        "orgName": {
+          "type": "string",
+          "description": "Official organization and committee name."
+        },
+        "monthlyFee": {
+          "type": "integer",
+          "description": "Monthly contribution amount in FCFA (1000)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency label ('FCFA')."
+        },
+        "treasurerName": {
+          "type": "string",
+          "description": "Display name of the treasurer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "orgName", "monthlyFee", "currency", "treasurerName", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Monthly dues payment record for one trainer (document ID: YYYY-M-memberId).",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Parent treasury identifier ('yaounde5')."
+        },
+        "year": {
+          "type": "integer",
+          "description": "Calendar year of the contribution (2000-2100)."
+        },
+        "month": {
+          "type": "integer",
+          "description": "Zero-indexed month (0=January..11=December)."
+        },
+        "memberId": {
+          "type": "string",
+          "description": "Trainer identifier (e.g., m1..m7)."
+        },
+        "memberName": {
+          "type": "string",
+          "description": "Trainer full name."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Contribution amount in FCFA."
+        },
+        "paidDate": {
+          "type": "string",
+          "description": "Payment date in YYYY-MM-DD format."
+        },
+        "recordedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the treasurer who recorded this payment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "year", "month", "memberId", "memberName", "amount", "paidDate", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "TreasuryTransaction": {
+      "title": "TreasuryTransaction",
+      "description": "Cashbook ledger entry (cotisation, entree, or depense).",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Parent treasury identifier ('yaounde5')."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["cotisation", "entree", "depense"],
+          "description": "Transaction category."
+        },
+        "label": {
+          "type": "string",
+          "description": "Description or motif of the operation."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Operation amount in FCFA."
+        },
+        "txDate": {
+          "type": "string",
+          "description": "Operation date in YYYY-MM-DD format."
+        },
+        "refKey": {
+          "type": "string",
+          "description": "Optional payment document ID linked to a cotisation transaction."
+        },
+        "beneficiary": {
+          "type": "string",
+          "description": "Optional beneficiary name for expense vouchers."
+        },
+        "invoiceRef": {
+          "type": "string",
+          "description": "Optional invoice or receipt number for expense vouchers."
+        },
+        "recordedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the treasurer who recorded this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "type", "label", "amount", "txDate", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "CaissePrivateConfig": {
+      "title": "CaissePrivateConfig",
+      "description": "Treasurer-only security lock settings (hashed local PIN).",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Treasury identifier ('yaounde5')."
+        },
+        "pinHash": {
+          "type": "string",
+          "description": "SHA-256 or salted hash of the treasurer quick-lock PIN."
+        },
+        "treasurerUid": {
+          "type": "string",
+          "description": "Firebase UID of the treasurer who updated the config."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "pinHash", "treasurerUid", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-private profile metadata for signed-in app users.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["member", "treasurer"],
+          "description": "Application role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "FormationSession": {
+      "title": "FormationSession",
+      "description": "First-aid training session with 3000 FCFA per learner material fee breakdown.",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Parent treasury identifier ('yaounde5')."
+        },
+        "title": {
+          "type": "string",
+          "description": "Session title or cohort name."
+        },
+        "sessionDate": {
+          "type": "string",
+          "description": "Session date in YYYY-MM-DD format."
+        },
+        "traineeCount": {
+          "type": "integer",
+          "description": "Total number of learners/apprentices (1-10000)."
+        },
+        "trainerCount": {
+          "type": "integer",
+          "description": "Number of participating trainers for indemnity split (1-500)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional location or session notes."
+        },
+        "paidIndemnityIds": {
+          "type": "string",
+          "description": "Optional comma-separated trainer IDs who have already received their indemnity."
+        },
+        "recordedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the treasurer who recorded this session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "title", "sessionDate", "traineeCount", "trainerCount", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "MaterialExpense": {
+      "title": "MaterialExpense",
+      "description": "Material purchase expense linked to a first-aid training session.",
+      "type": "object",
+      "properties": {
+        "caisseId": {
+          "type": "string",
+          "description": "Parent treasury identifier ('yaounde5')."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Parent training session document ID."
+        },
+        "label": {
+          "type": "string",
+          "description": "Description of the purchased training material."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Expense amount in FCFA."
+        },
+        "expenseDate": {
+          "type": "string",
+          "description": "Expense date in YYYY-MM-DD format."
+        },
+        "beneficiary": {
+          "type": "string",
+          "description": "Optional beneficiary name for material expense vouchers."
+        },
+        "invoiceRef": {
+          "type": "string",
+          "description": "Optional invoice or receipt number for material expense vouchers."
+        },
+        "recordedByUid": {
+          "type": "string",
+          "description": "Firebase UID of the treasurer who recorded this expense."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["caisseId", "sessionId", "label", "amount", "expenseDate", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed record granting treasurer/admin write authority.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin role was granted."
+        }
+      },
+      "required": ["grantedAt"]
+    }
+  },
+  "firestore": {
+    "/caisse/{caisseId}": {
+      "schema": { "$ref": "#/entities/Caisse" },
+      "description": "Committee treasury metadata (non-PII)."
+    },
+    "/caisse/{caisseId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Monthly trainer dues payment records."
+    },
+    "/caisse/{caisseId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/TreasuryTransaction" },
+      "description": "Treasury cashbook ledger entries."
+    },
+    "/caisse/{caisseId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FormationSession" },
+      "description": "First-aid training sessions and 3000 FCFA/learner material fee allocations."
+    },
+    "/caisse/{caisseId}/material_expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/MaterialExpense" },
+      "description": "Material purchase expenses tied to training sessions."
+    },
+    "/caisse_private/{caisseId}": {
+      "schema": { "$ref": "#/entities/CaissePrivateConfig" },
+      "description": "Treasurer-only quick-lock PIN hash and configuration."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profiles."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin/treasurer UID registry."
+    }
+  }
+}
